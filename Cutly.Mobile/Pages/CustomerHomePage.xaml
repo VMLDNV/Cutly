@@ -75,7 +75,7 @@
                         <Entry
                             x:Name="SearchEntry"
                             Grid.Column="1"
-                            Placeholder="Салон, бръснар или град"
+                            Placeholder="Салон, услуга или град"
                             PlaceholderColor="#888888"
                             TextColor="White"
                             BackgroundColor="Transparent"
@@ -87,85 +87,42 @@
 
                 <!-- Categories -->
                 <VerticalStackLayout Spacing="12">
-                    <Label
-                        Text="Категории"
-                        FontSize="19"
-                        FontAttributes="Bold"
-                        TextColor="White" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label
+                            Text="Категории"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="White"
+                            VerticalOptions="Center" />
 
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-                        <Border
-                            BackgroundColor="#F2F2F2"
-                            StrokeThickness="0"
-                            StrokeShape="RoundRectangle 14"
-                            Padding="5,14">
-                            <VerticalStackLayout Spacing="7">
-                                <Label Text="✂"
-                                       FontSize="25"
-                                       TextColor="#111111"
-                                       HorizontalOptions="Center" />
-                                <Label Text="Бръснар"
-                                       FontSize="11"
-                                       FontAttributes="Bold"
-                                       TextColor="#111111"
-                                       HorizontalTextAlignment="Center" />
-                            </VerticalStackLayout>
-                        </Border>
-
-                        <Border
+                        <Button
+                            x:Name="AllCategoriesButton"
                             Grid.Column="1"
-                            BackgroundColor="#1B1B1B"
-                            Stroke="#333333"
-                            StrokeShape="RoundRectangle 14"
-                            Padding="5,14">
-                            <VerticalStackLayout Spacing="7">
-                                <Label Text="♧"
-                                       FontSize="25"
-                                       TextColor="White"
-                                       HorizontalOptions="Center" />
-                                <Label Text="Фризьор"
-                                       FontSize="11"
-                                       TextColor="White"
-                                       HorizontalTextAlignment="Center" />
-                            </VerticalStackLayout>
-                        </Border>
-
-                        <Border
-                            Grid.Column="2"
-                            BackgroundColor="#1B1B1B"
-                            Stroke="#333333"
-                            StrokeShape="RoundRectangle 14"
-                            Padding="5,14">
-                            <VerticalStackLayout Spacing="7">
-                                <Label Text="✧"
-                                       FontSize="25"
-                                       TextColor="White"
-                                       HorizontalOptions="Center" />
-                                <Label Text="Други"
-                                       FontSize="11"
-                                       TextColor="White"
-                                       HorizontalTextAlignment="Center" />
-                            </VerticalStackLayout>
-                        </Border>
+                            Text="Всички"
+                            FontSize="12"
+                            TextColor="#FFFFFF"
+                            BackgroundColor="#292929"
+                            BorderColor="#444444"
+                            BorderWidth="1"
+                            CornerRadius="12"
+                            Padding="12,5"
+                            IsVisible="False"
+                            Clicked="OnAllCategoriesClicked" />
                     </Grid>
+
+                    <VerticalStackLayout
+                        x:Name="CategoriesContainer"
+                        Spacing="10" />
                 </VerticalStackLayout>
 
                 <!-- Popular salons -->
                 <VerticalStackLayout Spacing="14">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Label
-                            Text="Популярни салони"
-                            FontSize="19"
-                            FontAttributes="Bold"
-                            TextColor="White" />
-
-                        <Label
-                            Grid.Column="1"
-                            Text="Виж всички"
-                            FontSize="12"
-                            TextColor="#BBBBBB"
-                            VerticalOptions="Center" />
-                    </Grid>
+                    <Label
+                        x:Name="SalonsTitleLabel"
+                        Text="Популярни салони"
+                        FontSize="19"
+                        FontAttributes="Bold"
+                        TextColor="White" />
 
                     <Label
                         x:Name="NoResultsLabel"

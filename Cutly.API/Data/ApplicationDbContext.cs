@@ -22,6 +22,8 @@ public class ApplicationDbContext
     public DbSet<Salon> Salons => Set<Salon>();
     public DbSet<SalonEmployee> SalonEmployees => Set<SalonEmployee>();
     public DbSet<Service> Services => Set<Service>();
+    public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
+    public DbSet<ServiceSubcategory> ServiceSubcategories => Set<ServiceSubcategory>();
     public DbSet<EmployeeService> EmployeeServices => Set<EmployeeService>();
     public DbSet<EmployeeWorkingHour> EmployeeWorkingHours => Set<EmployeeWorkingHour>();
     public DbSet<EmployeeTimeOff> EmployeeTimeOffs => Set<EmployeeTimeOff>();
@@ -35,6 +37,61 @@ public class ApplicationDbContext
         builder.Entity<Salon>()
             .Property(s => s.Location)
             .HasColumnType("geography (point, 4326)");
+
+        builder.Entity<Business>()
+            .HasOne(b => b.Category)
+            .WithMany(c => c.Businesses)
+            .HasForeignKey(b => b.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Business>()
+            .HasOne(b => b.Subcategory)
+            .WithMany(sc => sc.Businesses)
+            .HasForeignKey(b => b.SubcategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Service Category
+        builder.Entity<ServiceCategory>()
+            .Property(c => c.Name)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        builder.Entity<ServiceCategory>()
+            .HasIndex(c => c.Name)
+            .IsUnique();
+
+        // Service Subcategory
+        builder.Entity<ServiceSubcategory>()
+            .Property(sc => sc.Name)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        builder.Entity<ServiceSubcategory>()
+            .HasOne(sc => sc.Category)
+            .WithMany(c => c.Subcategories)
+            .HasForeignKey(sc => sc.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ServiceSubcategory>()
+            .HasIndex(sc => new { sc.CategoryId, sc.Name })
+            .IsUnique();
+
+        builder.Entity<Service>()
+            .Property(s => s.Name)
+            .IsRequired()
+            .HasMaxLength(150);
+
+        builder.Entity<Service>()
+            .HasOne(s => s.Category)
+            .WithMany(c => c.Services)
+            .HasForeignKey(s => s.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Service>()
+            .HasOne(s => s.Subcategory)
+            .WithMany(sc => sc.Services)
+            .HasForeignKey(s => s.SubcategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<SalonEmployee>()
             .HasOne(se => se.Salon)

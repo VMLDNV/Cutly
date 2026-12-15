@@ -88,6 +88,9 @@ namespace Cutly.API.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -111,9 +114,16 @@ namespace Cutly.API.Data.Migrations
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
+                    b.Property<int?>("SubcategoryId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("SubcategoryId");
 
                     b.ToTable("Businesses");
                 });
@@ -386,6 +396,9 @@ namespace Cutly.API.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -397,11 +410,79 @@ namespace Cutly.API.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("SubcategoryId")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("SubcategoryId");
+
                     b.ToTable("Services");
+                });
+
+            modelBuilder.Entity("Cutly.API.Models.Salon.ServiceCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Icon")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ServiceCategories");
+                });
+
+            modelBuilder.Entity("Cutly.API.Models.Salon.ServiceSubcategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ServiceSubcategories");
                 });
 
             modelBuilder.Entity("Cutly.API.Models.Users.ApplicationUser", b =>
@@ -643,13 +724,28 @@ namespace Cutly.API.Data.Migrations
 
             modelBuilder.Entity("Cutly.API.Models.Business.Business", b =>
                 {
+                    b.HasOne("Cutly.API.Models.Salon.ServiceCategory", "Category")
+                        .WithMany("Businesses")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Cutly.API.Models.Users.ApplicationUser", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Cutly.API.Models.Salon.ServiceSubcategory", "Subcategory")
+                        .WithMany("Businesses")
+                        .HasForeignKey("SubcategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+
                     b.Navigation("Owner");
+
+                    b.Navigation("Subcategory");
                 });
 
             modelBuilder.Entity("Cutly.API.Models.Favorites.FavoriteSalon", b =>
@@ -761,6 +857,35 @@ namespace Cutly.API.Data.Migrations
                     b.Navigation("Salon");
                 });
 
+            modelBuilder.Entity("Cutly.API.Models.Salon.Service", b =>
+                {
+                    b.HasOne("Cutly.API.Models.Salon.ServiceCategory", "Category")
+                        .WithMany("Services")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cutly.API.Models.Salon.ServiceSubcategory", "Subcategory")
+                        .WithMany("Services")
+                        .HasForeignKey("SubcategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Subcategory");
+                });
+
+            modelBuilder.Entity("Cutly.API.Models.Salon.ServiceSubcategory", b =>
+                {
+                    b.HasOne("Cutly.API.Models.Salon.ServiceCategory", "Category")
+                        .WithMany("Subcategories")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -810,6 +935,22 @@ namespace Cutly.API.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Cutly.API.Models.Salon.ServiceCategory", b =>
+                {
+                    b.Navigation("Businesses");
+
+                    b.Navigation("Services");
+
+                    b.Navigation("Subcategories");
+                });
+
+            modelBuilder.Entity("Cutly.API.Models.Salon.ServiceSubcategory", b =>
+                {
+                    b.Navigation("Businesses");
+
+                    b.Navigation("Services");
                 });
 #pragma warning restore 612, 618
         }

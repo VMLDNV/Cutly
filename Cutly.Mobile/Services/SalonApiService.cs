@@ -38,10 +38,14 @@ public sealed class SalonApiService
 #endif
     }
 
-    // Взима всички салони
-    public async Task<List<SalonDto>> GetSalonsAsync()
+    // Взима всички салони или филтрира по избрана категория.
+    public async Task<List<SalonDto>> GetSalonsAsync(int? categoryId = null)
     {
-        using var response = await _httpClient.GetAsync("api/salons");
+        var endpoint = categoryId.HasValue
+            ? $"api/salons?categoryId={categoryId.Value}"
+            : "api/salons";
+
+        using var response = await _httpClient.GetAsync(endpoint);
 
         response.EnsureSuccessStatusCode();
 
@@ -51,7 +55,7 @@ public sealed class SalonApiService
         return salons ?? new List<SalonDto>();
     }
 
-    // Взима подробностите за конкретен салон
+    // Взима подробностите за конкретен салон.
     public async Task<SalonDetailsDto?> GetSalonDetailsAsync(int id)
     {
         using var response = await _httpClient.GetAsync(
@@ -74,6 +78,9 @@ public sealed class SalonDto
     public string? ImageUrl { get; set; }
     public double? AverageRating { get; set; }
     public int ReviewCount { get; set; }
+
+    // Подкатегориите, които салонът предлага в текущия резултат.
+    public List<string> Subcategories { get; set; } = new();
 }
 
 public sealed class SalonDetailsDto

@@ -1,5 +1,6 @@
 ﻿using Cutly.Mobile.Pages;
 using Cutly.Mobile.Services;
+using Microsoft.Maui.Layouts;
 
 namespace Cutly.Mobile.Pages;
 
@@ -10,24 +11,30 @@ public partial class CustomerHomePage : ContentPage
     private readonly FavoritesApiService _favoritesApiService;
     private readonly HashSet<int> _favoriteSalonIds = new();
     private readonly AuthApiService _authApiService;
+    private readonly ServiceCategoryApiService _serviceCategoryApiService;
+    private List<ServiceCategoryDto> _categories = new();
     private List<string> _userRoles = new();
+    private int? _selectedCategoryId;
 
     public CustomerHomePage(
     SalonApiService salonApiService,
     FavoritesApiService favoritesApiService,
-    AuthApiService authApiService)
+    AuthApiService authApiService,
+    ServiceCategoryApiService serviceCategoryApiService)
     {
         InitializeComponent();
 
         _salonApiService = salonApiService;
         _favoritesApiService = favoritesApiService;
         _authApiService = authApiService;
+        _serviceCategoryApiService = serviceCategoryApiService;
     }
     protected override async void OnAppearing()
     {
         base.OnAppearing();
 
         await LoadUserRolesAsync();
+        await LoadCategoriesAsync();
         await LoadFavoritesAsync();
         await LoadSalonsAsync();
     }
@@ -36,11 +43,11 @@ public partial class CustomerHomePage : ContentPage
     {
         try
         {
-            var salons = await _salonApiService.GetSalonsAsync();
+            var salons = await _salonApiService.GetSalonsAsync(_selectedCategoryId);
 
             _salons = salons;
-
-            DisplaySalons(_salons);
+            UpdateSalonsHeading();
+            ApplySalonFilters();
         }
         catch (HttpRequestException)
         {
@@ -57,6 +64,181 @@ public partial class CustomerHomePage : ContentPage
                 "OK");
         }
     }
+    private async Task LoadCategoriesAsync()
+    {
+        try
+        {
+            _categories = await _serviceCategoryApiService
+                .GetCategoriesAsync();
+
+            DisplayCategories(_categories);
+        }
+        catch (HttpRequestException)
+        {
+            CategoriesContainer.Children.Clear();
+            CategoriesContainer.Children.Add(new Label
+            {
+                Text = "Не успяхме да заредим категориите. Провери дали API работи.",
+                FontSize = 13,
+                TextColor = Colors.LightGray
+            });
+        }
+        catch (TaskCanceledException)
+        {
+            CategoriesContainer.Children.Clear();
+            CategoriesContainer.Children.Add(new Label
+            {
+                Text = "Зареждането на категориите отне твърде много време.",
+                FontSize = 13,
+                TextColor = Colors.LightGray
+            });
+        }
+    }
+
+    private void DisplayCategories(IEnumerable<ServiceCategoryDto> categories)
+    {
+        CategoriesContainer.Children.Clear();
+        AllCategoriesButton.IsVisible = _selectedCategoryId.HasValue;
+
+        var categoryList = categories
+            .Where(category => category.IsActive)
+            .OrderBy(category => category.Name)
+            .ToList();
+
+        if (categoryList.Count == 0)
+        {
+            CategoriesContainer.Children.Add(new Label
+            {
+                Text = "Все още няма добавени категории.",
+                FontSize = 13,
+                TextColor = Colors.LightGray
+            });
+
+            return;
+        }
+
+        var grid = new Grid
+        {
+            ColumnSpacing = 10,
+            RowSpacing = 10
+        };
+
+        for (int column = 0; column < 3; column++)
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+
+        for (int index = 0; index < categoryList.Count; index++)
+        {
+            var category = categoryList[index];
+            int row = index / 3;
+            int column = index % 3;
+
+            if (row >= grid.RowDefinitions.Count)
+                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+            bool isSelected = _selectedCategoryId == category.Id;
+            var foregroundColor = isSelected
+                ? Color.FromArgb("#111111")
+                : Colors.White;
+
+            var icon = new Label
+            {
+                Text = string.IsNullOrWhiteSpace(category.Icon)
+                    ? "✦"
+                    : category.Icon,
+                FontSize = 25,
+                TextColor = foregroundColor,
+                HorizontalOptions = LayoutOptions.Center,
+                HorizontalTextAlignment = TextAlignment.Center
+            };
+
+            var name = new Label
+            {
+                Text = category.Name,
+                FontSize = 11,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = foregroundColor,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center,
+                LineBreakMode = LineBreakMode.TailTruncation,
+                MaxLines = 2
+            };
+
+            var content = new VerticalStackLayout
+            {
+                Spacing = 7,
+                HorizontalOptions = LayoutOptions.Fill,
+                VerticalOptions = LayoutOptions.Center,
+                Children = { icon, name }
+            };
+
+            var card = new Border
+            {
+                BackgroundColor = isSelected
+                    ? Color.FromArgb("#F2F2F2")
+                    : Color.FromArgb("#1B1B1B"),
+                Stroke = isSelected
+                    ? Color.FromArgb("#F2F2F2")
+                    : Color.FromArgb("#333333"),
+                StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle
+                {
+                    CornerRadius = 14
+                },
+                Padding = new Thickness(5, 14),
+                MinimumHeightRequest = 94,
+                HorizontalOptions = LayoutOptions.Fill,
+                Content = content
+            };
+
+            var tapGesture = new TapGestureRecognizer();
+            tapGesture.Tapped += async (_, _) =>
+                await OnCategoryTappedAsync(category);
+
+            card.GestureRecognizers.Add(tapGesture);
+            grid.Add(card, column, row);
+        }
+
+        CategoriesContainer.Children.Add(grid);
+    }
+
+    private async Task OnCategoryTappedAsync(ServiceCategoryDto category)
+    {
+        // Повторно натискане на избраната категория премахва филтъра.
+        _selectedCategoryId = _selectedCategoryId == category.Id
+            ? null
+            : category.Id;
+
+        DisplayCategories(_categories);
+        UpdateSalonsHeading();
+        await LoadSalonsAsync();
+    }
+
+    private async void OnAllCategoriesClicked(object sender, EventArgs e)
+    {
+        _selectedCategoryId = null;
+
+        DisplayCategories(_categories);
+        UpdateSalonsHeading();
+        await LoadSalonsAsync();
+    }
+
+    private void UpdateSalonsHeading()
+    {
+        var selectedCategory = _selectedCategoryId.HasValue
+            ? _categories.FirstOrDefault(c => c.Id == _selectedCategoryId.Value)
+            : null;
+
+        SalonsTitleLabel.Text = selectedCategory is null
+            ? "Популярни салони"
+            : $"Салони: {selectedCategory.Name}";
+
+        NoResultsLabel.Text = selectedCategory is null
+            ? "Не намерихме салони, отговарящи на търсенето."
+            : $"Няма салони, предлагащи услуги в категория „{selectedCategory.Name}“.";
+
+        AllCategoriesButton.IsVisible = selectedCategory is not null;
+    }
+
     private async Task LoadFavoritesAsync()
     {
         try
@@ -86,28 +268,35 @@ public partial class CustomerHomePage : ContentPage
         object sender,
         TextChangedEventArgs e)
     {
-        var query = e.NewTextValue?.Trim();
+        ApplySalonFilters();
+    }
+
+    private void ApplySalonFilters()
+    {
+        var query = SearchEntry.Text?.Trim();
 
         if (string.IsNullOrWhiteSpace(query))
         {
+            UpdateNoResultsMessage(isSearching: false);
             DisplaySalons(_salons);
             return;
         }
 
-        // Разделяме търсенето на отделни думи.
-        var searchTerms = query
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        UpdateNoResultsMessage(isSearching: true);
+
+        var searchTerms = query.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries);
 
         var filteredSalons = _salons.Where(salon =>
         {
-            // Обединяваме информацията за салона.
             var searchableText = string.Join(" ",
                 salon.Name,
                 salon.Description,
                 salon.City,
-                salon.Address);
+                salon.Address,
+                string.Join(" ", salon.Subcategories ?? new List<string>()));
 
-            // Всяка въведена дума трябва да бъде намерена.
             return searchTerms.All(term =>
                 searchableText.Contains(
                     term,
@@ -115,6 +304,24 @@ public partial class CustomerHomePage : ContentPage
         }).ToList();
 
         DisplaySalons(filteredSalons);
+    }
+
+    private void UpdateNoResultsMessage(bool isSearching)
+    {
+        if (isSearching)
+        {
+            NoResultsLabel.Text =
+                "Не намерихме салони, отговарящи на търсенето.";
+            return;
+        }
+
+        var selectedCategory = _selectedCategoryId.HasValue
+            ? _categories.FirstOrDefault(c => c.Id == _selectedCategoryId.Value)
+            : null;
+
+        NoResultsLabel.Text = selectedCategory is null
+            ? "Все още няма налични салони."
+            : $"Няма салони, предлагащи услуги в категория „{selectedCategory.Name}“.";
     }
 
     private void DisplaySalons(IEnumerable<SalonDto> salons)
@@ -125,7 +332,7 @@ public partial class CustomerHomePage : ContentPage
 
         NoResultsLabel.IsVisible = salonList.Count == 0;
 
-        foreach (var salon in salons)
+        foreach (var salon in salonList)
         {
             var salonImage = new Image
             {
@@ -178,15 +385,70 @@ public partial class CustomerHomePage : ContentPage
             var details = new VerticalStackLayout
             {
                 Padding = new Thickness(14, 12),
-                Spacing = 5,
-                Children =
-                {
-                    name,
-                    location,
-                    description,
-                    rating
-                }
+                Spacing = 5
             };
+
+            details.Children.Add(name);
+            details.Children.Add(location);
+
+            if (!string.IsNullOrWhiteSpace(salon.Description))
+                details.Children.Add(description);
+
+            var subcategoryNames = (salon.Subcategories ?? new List<string>())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name)
+                .ToList();
+
+            if (subcategoryNames.Count > 0)
+            {
+                var servicesLabel = new Label
+                {
+                    Text = "Предлагани услуги",
+                    FontSize = 11,
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor = Color.FromArgb("#BBBBBB"),
+                    Margin = new Thickness(0, 5, 0, 0)
+                };
+
+                var subcategoryLayout = new FlexLayout
+                {
+                    Direction = FlexDirection.Row,
+                    Wrap = FlexWrap.Wrap,
+                    JustifyContent = FlexJustify.Start,
+                    AlignItems = FlexAlignItems.Start,
+                    Margin = new Thickness(0, 2, 0, 2)
+                };
+
+                foreach (var subcategoryName in subcategoryNames)
+                {
+                    var chip = new Border
+                    {
+                        BackgroundColor = Color.FromArgb("#292929"),
+                        Stroke = Color.FromArgb("#444444"),
+                        StrokeThickness = 1,
+                        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle
+                        {
+                            CornerRadius = 10
+                        },
+                        Padding = new Thickness(9, 5),
+                        Margin = new Thickness(0, 0, 6, 6),
+                        Content = new Label
+                        {
+                            Text = subcategoryName,
+                            FontSize = 10,
+                            TextColor = Color.FromArgb("#E0E0E0")
+                        }
+                    };
+
+                    subcategoryLayout.Children.Add(chip);
+                }
+
+                details.Children.Add(servicesLabel);
+                details.Children.Add(subcategoryLayout);
+            }
+
+            details.Children.Add(rating);
 
             var favoriteButton = new Button
             {

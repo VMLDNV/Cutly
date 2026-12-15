@@ -20,10 +20,44 @@ public class SalonsController : ControllerBase
 
     // GET: api/salons
     [HttpGet]
-    public async Task<IActionResult> GetSalons()
+
+    [HttpGet]
+    public async Task<IActionResult> GetSalons(
+    [FromQuery] int? categoryId = null)
     {
-        var salons = await _context.Salons
-            .AsNoTracking()
+        // Проверяваме дали избраната категория съществува и е активна.
+        if (categoryId.HasValue)
+        {
+            var categoryExists = await _context.ServiceCategories
+                .AnyAsync(c =>
+                    c.Id == categoryId.Value &&
+                    c.IsActive);
+
+            if (!categoryExists)
+            {
+                return NotFound(new
+                {
+                    message = "Категорията не е намерена или е неактивна."
+                });
+            }
+        }
+
+        var salonsQuery = _context.Salons
+            .AsNoTracking();
+
+        // Показваме само салони с активни услуги от избраната категория.
+        if (categoryId.HasValue)
+        {
+            salonsQuery = salonsQuery.Where(salon =>
+                _context.EmployeeServices.Any(es =>
+                    es.SalonEmployee.SalonId == salon.Id &&
+                    es.SalonEmployee.IsActive &&
+                    es.IsActive &&
+                    es.Service.IsActive &&
+                    es.Service.CategoryId == categoryId.Value));
+        }
+
+        var salons = await salonsQuery
             .Select(salon => new
             {
                 salon.Id,
@@ -32,6 +66,22 @@ public class SalonsController : ControllerBase
                 salon.Address,
                 salon.City,
                 salon.ImageUrl,
+
+                // Подкатегориите, които реално се предлагат в салона.
+                Subcategories = _context.EmployeeServices
+                    .Where(es =>
+                        es.SalonEmployee.SalonId == salon.Id &&
+                        es.SalonEmployee.IsActive &&
+                        es.IsActive &&
+                        es.Service.IsActive &&
+                        (!categoryId.HasValue ||
+                         es.Service.CategoryId == categoryId.Value) &&
+                        es.Service.SubcategoryId != null &&
+                        es.Service.Subcategory!.IsActive)
+                    .Select(es => es.Service.Subcategory!.Name)
+                    .Distinct()
+                    .OrderBy(name => name)
+                    .ToList(),
 
                 AverageRating = _context.Reviews
                     .Where(review =>
@@ -49,6 +99,7 @@ public class SalonsController : ControllerBase
 
         return Ok(salons);
     }
+
 
     // GET: api/salons/1
     [HttpGet("{id:int}")]

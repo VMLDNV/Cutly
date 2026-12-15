@@ -1,4 +1,5 @@
 ﻿using Cutly.API.Models.Users;
+using Cutly.API.Models.Salon;
 
 namespace Cutly.API.Models.Business;
 
@@ -17,6 +18,16 @@ public class Business
     public string OwnerId { get; set; } = string.Empty;
 
     public ApplicationUser Owner { get; set; } = null!;
+
+    // Основна категория на бизнеса
+    public int CategoryId { get; set; }
+
+    public ServiceCategory Category { get; set; } = null!;
+
+    // Незадължителна подкатегория
+    public int? SubcategoryId { get; set; }
+
+    public ServiceSubcategory? Subcategory { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
