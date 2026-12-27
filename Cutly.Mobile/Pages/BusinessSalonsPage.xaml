@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Cutly.Mobile.Pages.BusinessSalonsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="#080808"
+    Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          Padding="20,18,20,16">
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Button Text="‹"
+                    FontSize="30"
+                    TextColor="White"
+                    BackgroundColor="#1B1B1B"
+                    BorderColor="#383838"
+                    BorderWidth="1"
+                    CornerRadius="22"
+                    WidthRequest="44"
+                    HeightRequest="44"
+                    Padding="0"
+                    Clicked="OnBackClicked" />
+
+            <VerticalStackLayout Grid.Column="1"
+                                 Spacing="2"
+                                 VerticalOptions="Center">
+                <Label Text="CUTLY BUSINESS"
+                       FontSize="11"
+                       CharacterSpacing="2"
+                       FontAttributes="Bold"
+                       TextColor="#AAAAAA" />
+
+                <Label x:Name="BusinessNameLabel"
+                       Text="Моите обекти"
+                       FontSize="23"
+                       FontAttributes="Bold"
+                       TextColor="White" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="1"
+                             Margin="0,25,0,0"
+                             Spacing="16">
+
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="Физически обекти"
+                           FontSize="17"
+                           FontAttributes="Bold"
+                           TextColor="White" />
+
+                    <Label x:Name="SalonCountLabel"
+                           Text="Зареждане..."
+                           FontSize="12"
+                           TextColor="#888888" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1"
+                        Text="＋ Добави обект"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        TextColor="#111111"
+                        BackgroundColor="#F2F2F2"
+                        CornerRadius="12"
+                        Padding="12,0"
+                        HeightRequest="44"
+                        Clicked="OnAddSalonClicked" />
+            </Grid>
+
+            <RefreshView x:Name="SalonsRefreshView"
+                         Refreshing="OnRefresh">
+                <CollectionView x:Name="SalonsCollectionView"
+                                SelectionMode="None">
+
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Padding="20,50"
+                                             Spacing="10"
+                                             HorizontalOptions="Center">
+                            <Label Text="Все още няма добавени обекти."
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   TextColor="White"
+                                   HorizontalTextAlignment="Center" />
+
+                            <Label Text="Добави първия физически обект към този бизнес."
+                                   FontSize="13"
+                                   TextColor="#AAAAAA"
+                                   HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
+
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="#1B1B1B"
+                                    Stroke="#343434"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 16"
+                                    Padding="16"
+                                    Margin="0,0,0,12">
+
+                                <VerticalStackLayout Spacing="8">
+                                    <Label Text="{Binding Name}"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           TextColor="White" />
+
+                                    <Label Text="{Binding Description}"
+                                           FontSize="13"
+                                           TextColor="#AAAAAA" />
+
+                                    <Label Text="{Binding City}"
+                                           FontSize="12"
+                                           TextColor="#DDDDDD" />
+
+                                    <Label Text="{Binding Address}"
+                                           FontSize="12"
+                                           TextColor="#888888" />
+
+                                    <Label Text="{Binding PhoneNumber}"
+                                           FontSize="12"
+                                           TextColor="#888888" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+
+                </CollectionView>
+            </RefreshView>
+        </VerticalStackLayout>
+
+        <Label Grid.Row="2"
+               Text="CUTLY · BUSINESS MANAGEMENT"
+               FontSize="9"
+               CharacterSpacing="1.5"
+               TextColor="#666666"
+               HorizontalTextAlignment="Center"
+               Margin="0,12,0,0" />
+
+    </Grid>
+</ContentPage>

@@ -178,8 +178,61 @@ public class SalonsController : ControllerBase
         return Ok(salon);
     }
 
-    // POST: api/salons
+    // GET: api/salons/business/2
+    [Authorize(Roles = "BusinessOwner,Admin")]
+    [HttpGet("business/{businessId:int}")]
+    public async Task<IActionResult> GetBusinessSalons(int businessId)
+    {
+        var business = await _context.Businesses
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == businessId);
 
+        if (business is null)
+        {
+            return NotFound(new
+            {
+                message = "Бизнесът не беше намерен."
+            });
+        }
+
+        // Собственикът може да вижда само обектите
+        // към собствените си бизнеси.
+        if (!User.IsInRole("Admin"))
+        {
+            var userId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userId) ||
+                business.OwnerId != userId)
+            {
+                return Forbid();
+            }
+        }
+
+        var salons = await _context.Salons
+            .AsNoTracking()
+            .Where(s => s.BusinessId == businessId)
+            .OrderBy(s => s.Name)
+            .Select(s => new
+            {
+                s.Id,
+                s.Name,
+                s.Description,
+                s.City,
+                s.Address,
+                s.PhoneNumber,
+                s.Email,
+                s.ImageUrl,
+                s.BusinessId,
+                CategoryName = s.Business.Category.Name
+            })
+            .ToListAsync();
+
+        return Ok(salons);
+    }
+
+
+    // POST: api/salons
     [Authorize(Roles = "BusinessOwner,Admin")]
     [HttpPost]
     public async Task<IActionResult> CreateSalon(

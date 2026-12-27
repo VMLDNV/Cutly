@@ -21,6 +21,7 @@ namespace Cutly.Mobile
             builder.Services.AddSingleton<FavoritesApiService>();
             builder.Services.AddSingleton<AppointmentApiService>();
             builder.Services.AddSingleton<BusinessApiService>();
+            builder.Services.AddSingleton<ServiceCategoryApiService>();
 
             builder.Services.AddTransient<BusinessDashboardPage>();
             builder.Services.AddTransient<CreateBusinessPage>();
@@ -34,7 +35,8 @@ namespace Cutly.Mobile
             builder.Services.AddTransient<MyAppointmentsPage>();
             builder.Services.AddTransient<BusinessAppointmentsPage>();
             builder.Services.AddTransient<MySchedulePage>();
-            builder.Services.AddSingleton<ServiceCategoryApiService>();
+            builder.Services.AddTransient<BusinessSalonsPage>();
+            builder.Services.AddTransient<CreateSalonPage>();
 #if DEBUG
             builder.Logging.AddDebug();
 #endif

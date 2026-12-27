@@ -17,7 +17,26 @@ public partial class BusinessDashboardPage : ContentPage
         base.OnAppearing();
         await LoadBusinessesAsync();
     }
+    private async void OnBusinessTapped(
+    object sender,
+    TappedEventArgs e)
+    {
+        if (sender is not Border border ||
+            border.BindingContext is not BusinessDto business)
+        {
+            return;
+        }
 
+        var parameters = new Dictionary<string, object>
+        {
+            ["BusinessId"] = business.Id,
+            ["BusinessName"] = business.Name
+        };
+
+        await Shell.Current.GoToAsync(
+            nameof(BusinessSalonsPage),
+            parameters);
+    }
     private async Task LoadBusinessesAsync()
     {
         try
