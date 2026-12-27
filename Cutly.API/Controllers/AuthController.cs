@@ -59,6 +59,7 @@ public class AuthController : ControllerBase
         {
             "customer" => "Customer",
             "barber" => "Employee",
+            "businessowner" => "BusinessOwner",
             _ => string.Empty
         };
 
@@ -66,7 +67,7 @@ public class AuthController : ControllerBase
         {
             return BadRequest(new
             {
-                message = "AccountType must be Customer or Barber."
+                message = "AccountType must be Customer, Barber or BusinessOwner."
             });
         }
 

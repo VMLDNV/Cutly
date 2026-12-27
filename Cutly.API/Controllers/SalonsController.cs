@@ -4,6 +4,8 @@ using Cutly.API.Models.Appointments;
 using Cutly.API.DTOs.Salons;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Cutly.API.Controllers;
 
@@ -19,13 +21,12 @@ public class SalonsController : ControllerBase
     }
 
     // GET: api/salons
-    [HttpGet]
-
+    // GET: api/salons?categoryId=2
     [HttpGet]
     public async Task<IActionResult> GetSalons(
-    [FromQuery] int? categoryId = null)
+        [FromQuery] int? categoryId = null)
     {
-        // Проверяваме дали избраната категория съществува и е активна.
+        // Проверяваме дали категорията съществува и е активна.
         if (categoryId.HasValue)
         {
             var categoryExists = await _context.ServiceCategories
@@ -45,16 +46,12 @@ public class SalonsController : ControllerBase
         var salonsQuery = _context.Salons
             .AsNoTracking();
 
-        // Показваме само салони с активни услуги от избраната категория.
+        // Филтрираме по категорията на бизнеса.
         if (categoryId.HasValue)
         {
             salonsQuery = salonsQuery.Where(salon =>
-                _context.EmployeeServices.Any(es =>
-                    es.SalonEmployee.SalonId == salon.Id &&
-                    es.SalonEmployee.IsActive &&
-                    es.IsActive &&
-                    es.Service.IsActive &&
-                    es.Service.CategoryId == categoryId.Value));
+                salon.Business.IsActive &&
+                salon.Business.CategoryId == categoryId.Value);
         }
 
         var salons = await salonsQuery
@@ -67,20 +64,25 @@ public class SalonsController : ControllerBase
                 salon.City,
                 salon.ImageUrl,
 
-                // Подкатегориите, които реално се предлагат в салона.
-                Subcategories = _context.EmployeeServices
-                    .Where(es =>
-                        es.SalonEmployee.SalonId == salon.Id &&
-                        es.SalonEmployee.IsActive &&
-                        es.IsActive &&
-                        es.Service.IsActive &&
-                        (!categoryId.HasValue ||
-                         es.Service.CategoryId == categoryId.Value) &&
-                        es.Service.SubcategoryId != null &&
-                        es.Service.Subcategory!.IsActive)
-                    .Select(es => es.Service.Subcategory!.Name)
-                    .Distinct()
-                    .OrderBy(name => name)
+                BusinessCategoryId = salon.Business.CategoryId,
+                CategoryName = salon.Business.Category.Name,
+                CategoryIcon = salon.Business.Category.Icon,
+
+                SubcategoryName =
+                    salon.Business.Subcategory != null &&
+                    salon.Business.Subcategory.IsActive
+                        ? salon.Business.Subcategory.Name
+                        : null,
+
+                // Подкатегорията на бизнеса.
+                // Запазваме списъка за съвместимост с Mobile.
+                Subcategories = _context.Businesses
+                    .Where(b =>
+                        b.Id == salon.BusinessId &&
+                        b.SubcategoryId != null &&
+                        b.Subcategory != null &&
+                        b.Subcategory.IsActive)
+                    .Select(b => b.Subcategory!.Name)
                     .ToList(),
 
                 AverageRating = _context.Reviews
@@ -99,7 +101,6 @@ public class SalonsController : ControllerBase
 
         return Ok(salons);
     }
-
 
     // GET: api/salons/1
     [HttpGet("{id:int}")]
@@ -166,7 +167,7 @@ public class SalonsController : ControllerBase
             })
             .FirstOrDefaultAsync();
 
-        if (salon == null)
+        if (salon is null)
         {
             return NotFound(new
             {
@@ -178,6 +179,8 @@ public class SalonsController : ControllerBase
     }
 
     // POST: api/salons
+
+    [Authorize(Roles = "BusinessOwner,Admin")]
     [HttpPost]
     public async Task<IActionResult> CreateSalon(
         [FromBody] CreateSalonRequest request)
@@ -187,30 +190,72 @@ public class SalonsController : ControllerBase
         {
             return BadRequest(new
             {
-                message = "Името на салона и градът са задължителни."
+                message = "Името на обекта и градът са задължителни."
             });
         }
 
-        var businessExists = await _context.Businesses
-            .AnyAsync(b => b.Id == request.BusinessId);
+        var business = await _context.Businesses
+            .Include(b => b.Category)
+            .FirstOrDefaultAsync(b =>
+                b.Id == request.BusinessId &&
+                b.IsActive);
 
-        if (!businessExists)
+        if (business is null)
         {
             return BadRequest(new
             {
-                message = "Посоченият бизнес не съществува."
+                message = "Бизнесът не съществува или е неактивен."
+            });
+        }
+
+        if (business.Category is null ||
+            !business.Category.IsActive)
+        {
+            return BadRequest(new
+            {
+                message = "Бизнесът няма активна категория."
+            });
+        }
+
+        // Проверка на собствеността.
+        if (!User.IsInRole("Admin"))
+        {
+            var userId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userId) ||
+                business.OwnerId != userId)
+            {
+                return Forbid();
+            }
+        }
+
+        var salonName = request.Name.Trim();
+
+        // Проверяваме за съществуващ обект със същото име
+        // в рамките на същия бизнес.
+        var salonAlreadyExists = await _context.Salons
+            .AnyAsync(s =>
+                s.BusinessId == business.Id &&
+                s.Name.ToLower() == salonName.ToLower());
+
+        if (salonAlreadyExists)
+        {
+            return Conflict(new
+            {
+                message = "Вече съществува обект с това име в този бизнес."
             });
         }
 
         var salon = new Salon
         {
-            Name = request.Name.Trim(),
-            Description = request.Description,
+            Name = salonName,
+            Description = request.Description?.Trim(),
             City = request.City.Trim(),
-            Address = request.Address,
-            PhoneNumber = request.PhoneNumber,
-            Email = request.Email,
-            BusinessId = request.BusinessId
+            Address = request.Address?.Trim(),
+            PhoneNumber = request.PhoneNumber?.Trim(),
+            Email = request.Email?.Trim(),
+            BusinessId = business.Id
         };
 
         _context.Salons.Add(salon);
@@ -225,18 +270,28 @@ public class SalonsController : ControllerBase
                 salon.Name,
                 salon.City,
                 salon.Address,
-                salon.BusinessId
+                salon.BusinessId,
+                CategoryId = business.CategoryId,
+                CategoryName = business.Category.Name,
+                CategoryIcon = business.Category.Icon
             });
     }
+
 }
 
 public sealed class CreateSalonRequest
 {
     public string Name { get; set; } = string.Empty;
+
     public string? Description { get; set; }
+
     public string City { get; set; } = string.Empty;
+
     public string? Address { get; set; }
+
     public string? PhoneNumber { get; set; }
+
     public string? Email { get; set; }
+
     public int BusinessId { get; set; }
 }
