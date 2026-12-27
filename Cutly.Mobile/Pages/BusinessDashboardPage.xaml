@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Cutly.Mobile.Pages.BusinessDashboardPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="#080808"
+    Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,18,20,16">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Button
+                Text="‹"
+                FontSize="30"
+                TextColor="White"
+                BackgroundColor="#1B1B1B"
+                BorderColor="#383838"
+                BorderWidth="1"
+                CornerRadius="22"
+                WidthRequest="44"
+                HeightRequest="44"
+                Padding="0"
+                Clicked="OnBackClicked" />
+
+            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                <Label
+                    Text="CUTLY BUSINESS"
+                    FontSize="11"
+                    CharacterSpacing="2"
+                    FontAttributes="Bold"
+                    TextColor="#AAAAAA" />
+                <Label
+                    Text="Моите бизнеси"
+                    FontSize="23"
+                    FontAttributes="Bold"
+                    TextColor="White" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="16" Margin="0,22,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="Управлявай своите бизнес профили."
+                           FontSize="13"
+                           TextColor="#AAAAAA" />
+                    <Label x:Name="BusinessCountLabel"
+                           FontSize="12"
+                           TextColor="#777777" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1"
+                        Text="＋ Добави"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        TextColor="#111111"
+                        BackgroundColor="#F2F2F2"
+                        CornerRadius="12"
+                        Padding="14,0"
+                        HeightRequest="44"
+                        Clicked="OnAddBusinessClicked" />
+            </Grid>
+
+            <RefreshView Grid.Row="1" x:Name="BusinessesRefreshView"
+                         Refreshing="OnRefresh">
+                <CollectionView x:Name="BusinessesCollectionView"
+                                SelectionMode="None">
+                    <CollectionView.EmptyView>
+                        <VerticalStackLayout Spacing="10"
+                                             Padding="20,50"
+                                             HorizontalOptions="Center">
+                            <Label Text="Нямаш добавени бизнеси"
+                                   FontSize="18"
+                                   FontAttributes="Bold"
+                                   TextColor="White"
+                                   HorizontalTextAlignment="Center" />
+                            <Label Text="Създай бизнес профил, за да започнеш да управляваш своите обекти."
+                                   FontSize="13"
+                                   TextColor="#AAAAAA"
+                                   HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </CollectionView.EmptyView>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="#1B1B1B"
+                                    Stroke="#343434"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 16"
+                                    Padding="16"
+                                    Margin="0,0,0,12">
+                                <VerticalStackLayout Spacing="9">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding Name}"
+                                               FontSize="17"
+                                               FontAttributes="Bold"
+                                               TextColor="White"
+                                               VerticalOptions="Center" />
+                                        <Label Grid.Column="1"
+                                               Text="{Binding StatusText}"
+                                               FontSize="11"
+                                               TextColor="#A7D7AD"
+                                               VerticalOptions="Center" />
+                                    </Grid>
+                                    <Label Text="{Binding Description}"
+                                           FontSize="13"
+                                           TextColor="#AAAAAA"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="2" />
+                                    <FlexLayout Direction="Row" Wrap="Wrap">
+                                        <Border BackgroundColor="#292929"
+                                                Stroke="#444444"
+                                                StrokeShape="RoundRectangle 10"
+                                                Padding="9,5"
+                                                Margin="0,0,6,0">
+                                            <Label Text="{Binding CategoryName}"
+                                                   FontSize="11"
+                                                   TextColor="#EEEEEE" />
+                                        </Border>
+                                        <Border BackgroundColor="#292929"
+                                                Stroke="#444444"
+                                                StrokeShape="RoundRectangle 10"
+                                                Padding="9,5"
+                                                IsVisible="{Binding HasSubcategory}">
+                                            <Label Text="{Binding SubcategoryName}"
+                                                   FontSize="11"
+                                                   TextColor="#EEEEEE" />
+                                        </Border>
+                                    </FlexLayout>
+                                    <Label Text="{Binding Email}"
+                                           FontSize="12"
+                                           TextColor="#888888" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </RefreshView>
+        </Grid>
+
+        <Label Grid.Row="2"
+               Text="CUTLY · BUSINESS MANAGEMENT"
+               FontSize="9"
+               CharacterSpacing="1.5"
+               TextColor="#666666"
+               HorizontalTextAlignment="Center"
+               Margin="0,12,0,0" />
+    </Grid>
+</ContentPage>

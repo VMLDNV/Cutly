@@ -715,8 +715,11 @@ public partial class CustomerHomePage : ContentPage
         switch (action)
         {
             case "home":
+                break;
+
             case "dashboard":
-                // Началната страница засега е обща.
+                await Shell.Current.GoToAsync(
+                    nameof(BusinessDashboardPage));
                 break;
 
             case "appointments":

@@ -20,8 +20,10 @@ namespace Cutly.Mobile
             builder.Services.AddSingleton<SalonApiService>();
             builder.Services.AddSingleton<FavoritesApiService>();
             builder.Services.AddSingleton<AppointmentApiService>();
+            builder.Services.AddSingleton<BusinessApiService>();
 
-
+            builder.Services.AddTransient<BusinessDashboardPage>();
+            builder.Services.AddTransient<CreateBusinessPage>();
             builder.Services.AddTransient<RegisterPage>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<CustomerHomePage>();

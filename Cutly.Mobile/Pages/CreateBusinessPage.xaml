@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Cutly.Mobile.Pages.CreateBusinessPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="#080808"
+    Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,18,20,18">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Button Text="‹"
+                    FontSize="30"
+                    TextColor="White"
+                    BackgroundColor="#1B1B1B"
+                    BorderColor="#383838"
+                    BorderWidth="1"
+                    CornerRadius="22"
+                    WidthRequest="44"
+                    HeightRequest="44"
+                    Padding="0"
+                    Clicked="OnBackClicked" />
+            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                <Label Text="CUTLY BUSINESS"
+                       FontSize="11"
+                       CharacterSpacing="2"
+                       FontAttributes="Bold"
+                       TextColor="#AAAAAA" />
+                <Label Text="Нов бизнес"
+                       FontSize="23"
+                       FontAttributes="Bold"
+                       TextColor="White" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <ScrollView Grid.Row="1" Margin="0,20,0,12">
+            <VerticalStackLayout Spacing="15">
+                <Label Text="Основна информация"
+                       FontSize="17"
+                       FontAttributes="Bold"
+                       TextColor="White" />
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Име на бизнеса *" FontSize="12" TextColor="#BBBBBB" />
+                    <Entry x:Name="NameEntry"
+                           Placeholder="Например: Tattoo Studio Ruse"
+                           PlaceholderColor="#777777"
+                           TextColor="White"
+                           BackgroundColor="#1B1B1B"
+                           HeightRequest="52" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Описание" FontSize="12" TextColor="#BBBBBB" />
+                    <Editor x:Name="DescriptionEditor"
+                            Placeholder="Кратко описание на бизнеса"
+                            PlaceholderColor="#777777"
+                            TextColor="White"
+                            BackgroundColor="#1B1B1B"
+                            AutoSize="TextChanges"
+                            MinimumHeightRequest="90" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Категория *" FontSize="12" TextColor="#BBBBBB" />
+                    <Picker x:Name="CategoryPicker"
+                            Title="Избери категория"
+                            TextColor="White"
+                            TitleColor="#888888"
+                            BackgroundColor="#1B1B1B"
+                            SelectedIndexChanged="OnCategorySelectionChanged" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Подкатегория (по желание)" FontSize="12" TextColor="#BBBBBB" />
+                    <Picker x:Name="SubcategoryPicker"
+                            Title="Без подкатегория"
+                            TextColor="White"
+                            TitleColor="#888888"
+                            BackgroundColor="#1B1B1B"
+                            IsEnabled="False" />
+                </VerticalStackLayout>
+
+                <Label Text="Контакти"
+                       FontSize="17"
+                       FontAttributes="Bold"
+                       TextColor="White"
+                       Margin="0,8,0,0" />
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Телефон" FontSize="12" TextColor="#BBBBBB" />
+                    <Entry x:Name="PhoneEntry"
+                           Placeholder="Телефон за контакт"
+                           Keyboard="Telephone"
+                           PlaceholderColor="#777777"
+                           TextColor="White"
+                           BackgroundColor="#1B1B1B"
+                           HeightRequest="52" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Имейл" FontSize="12" TextColor="#BBBBBB" />
+                    <Entry x:Name="EmailEntry"
+                           Placeholder="Имейл на бизнеса"
+                           Keyboard="Email"
+                           PlaceholderColor="#777777"
+                           TextColor="White"
+                           BackgroundColor="#1B1B1B"
+                           HeightRequest="52" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button Grid.Row="2"
+                x:Name="SaveButton"
+                Text="Създай бизнес"
+                FontSize="15"
+                FontAttributes="Bold"
+                TextColor="#111111"
+                BackgroundColor="#F2F2F2"
+                CornerRadius="14"
+                HeightRequest="54"
+                Clicked="OnSaveClicked" />
+    </Grid>
+</ContentPage>
